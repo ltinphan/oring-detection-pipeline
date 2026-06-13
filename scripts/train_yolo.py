@@ -146,7 +146,7 @@ def main():
     parser.add_argument("--workers", type=int, default=8, help="DataLoader workers")
     parser.add_argument("--project", default="models/runs", help="Project directory")
     parser.add_argument("--name", default="oring-seg", help="Run name")
-    parser.add_argument("--export", action="store_true", default=True,
+    parser.add_argument("--export", action="store_true", default=False,
                         help="Export to ONNX/TensorRT after training")
     parser.add_argument("--shear", type=float, default=0.5, help="Shear augmentation")
     parser.add_argument("--patience", type=int, default=15, help="Early stopping patience")

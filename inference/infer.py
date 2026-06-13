@@ -39,6 +39,11 @@ from pathlib import Path
 from ultralytics import YOLO
 from collections import defaultdict
 
+try:
+    import torch
+except Exception:
+    torch = None
+
 
 # =============================================================================
 # CONFIGURATION
@@ -475,7 +480,10 @@ def process_video(model, source, output_dir, conf=0.5, device='0', imgsz=640,
                         min_circularity, max_eccentricity, min_area_px,
                         tracker=tracker
                     )
-                    result_queue.put((img, detections, t_ms))
+                    try:
+                        result_queue.put((img, detections, t_ms), timeout=0.5)
+                    except queue.Full:
+                        pass  # drop frame if consumer is behind
             except Exception as e:
                 inference_thread_exception.append(e)
                 result_queue.put((None, None, None))
@@ -552,7 +560,6 @@ def warmup(model, device='0', imgsz=640, runs=3):
 
 
 def main():
-    import torch
     parser = argparse.ArgumentParser(description="O-Ring Detection Inference")
     parser.add_argument("--model", required=True, help="Path to YOLO .pt or .engine file")
     parser.add_argument("--input", required=True,

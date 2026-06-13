@@ -57,6 +57,9 @@ def _safe_import_trt():
         return None
 
 
+trt = _safe_import_trt()
+
+
 def _safe_import_ros2():
     global _ROS2_AVAILABLE
     try:
@@ -394,6 +397,7 @@ class TRTSegmentor:
         # Pre-allocated buffers
         self.host_inputs: List[np.ndarray] = []
         self.host_outputs: List[np.ndarray] = []
+        self.device_outputs: List[Any] = []
         self.device_bindings: List[int] = []
         self.input_shapes: List[Tuple] = []
         self.output_shapes: List[Tuple] = []
@@ -436,6 +440,7 @@ class TRTSegmentor:
                 h_buf = np.empty(shape, dtype=dtype)
                 d_buf = cuda.mem_alloc(h_buf.nbytes)
                 self.host_outputs.append(h_buf)
+                self.device_outputs.append(d_buf)
                 self.device_bindings.append(int(d_buf))
 
         # Set tensor addresses (TRT 8.6+)
@@ -455,7 +460,7 @@ class TRTSegmentor:
             self.initialize()
 
         h_input = self.host_inputs[0]
-        h_input[0] = self._preprocess(image, h_input.shape)
+        np.copyto(h_input, self._preprocess(image, h_input.shape))
 
         d_input = cuda.mem_alloc(h_input.nbytes)
         cuda.memcpy_htod_async(d_input, h_input, self.stream)
@@ -466,8 +471,8 @@ class TRTSegmentor:
         self.context.execute_v2(bindings=bindings)
 
         outputs = []
-        for h_out in self.host_outputs:
-            cuda.memcpy_dtoh_async(h_out, cuda.mem_alloc(h_out.nbytes), self.stream)
+        for h_out, d_out in zip(self.host_outputs, self.device_outputs):
+            cuda.memcpy_dtoh_async(h_out, d_out, self.stream)
             outputs.append(h_out.copy())
 
         self.stream.synchronize()
@@ -491,6 +496,8 @@ class TRTSegmentor:
         return img
 
     def warmup(self, runs: int = 3):
+        if not self.input_shapes:
+            self.initialize()
         dummy = np.zeros((self.input_shapes[0][2], self.input_shapes[0][3], 3), dtype=np.uint8)
         for _ in range(runs):
             self.infer(dummy)
@@ -753,6 +760,7 @@ class ORingPipeline:
             self._build_segmentor()
         except Exception as e:
             logger.error("Segmentor init failed: %s", e)
+            self.camera.close()
             return False
         self._build_robot()
         ok_robot = self.robot.connect()

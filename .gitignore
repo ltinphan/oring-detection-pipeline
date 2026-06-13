@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Model weights / data
+*.pt
+*.onnx
+*.engine
+*.pth
+*.ckpt
+data/raw/*
+data/processed/*
+models/runs/*
+
+# Blender
+*.blend1
+*.blend2
+*.cache/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
